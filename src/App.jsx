@@ -190,8 +190,8 @@ export default function App() {
           </span>
         </div>
 
-        {/* 4.5 ANNOUNCEMENTS & UPDATES (GTA 6 SPECIAL) */}
-        <AnnouncementBanner />
+        {/* 4.5 ANNOUNCEMENTS & UPDATES (PARTIZAN-IL LAUNCH) */}
+        <AnnouncementBanner onActionClick={playIceClick} />
 
         {/* 5. GAMING LINK CARDS (HEBREW RTL) */}
         <div className="w-full flex flex-col space-y-3.5">

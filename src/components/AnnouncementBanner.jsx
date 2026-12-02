@@ -1,13 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { Flame, Calendar, Image as ImageIcon } from 'lucide-react';
-import gtaBanner from '../assets/gta6-banner.jpg';
-import gtaCollage from '../assets/gta6-collage.jpg';
+import { Flame, Clock, ArrowLeft } from 'lucide-react';
+import partizanIlLogo from '../assets/partizan-il-logo.webp';
+import { LINKS } from '../routes';
 
-// תאריך יעד: 19 בנובמבר 2026
-const TARGET_DATE = new Date('2026-11-19T18:00:00+02:00').getTime();
+// תאריך ושעת פתיחת השרת הישראלי: 3 בדצמבר 2026 בשעה 20:00 (שעון ישראל)
+const TARGET_DATE = new Date('2026-12-03T20:00:00+02:00').getTime();
 
-function getTimeRemaining() {
-  const now = new Date().getTime();
+function getIsraelDateKey(date) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jerusalem',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  } catch {
+    return '';
+  }
+}
+
+function getLaunchState() {
+  const nowDate = new Date();
+  const now = nowDate.getTime();
   const diff = Math.max(0, TARGET_DATE - now);
 
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -15,202 +29,227 @@ function getTimeRemaining() {
   const minutes = Math.floor((diff / 1000 / 60) % 60);
   const seconds = Math.floor((diff / 1000) % 60);
 
-  return { days, hours, minutes, seconds, isLiveNow: diff === 0 };
+  const todayKey = getIsraelDateKey(nowDate);
+  let phase = 'upcoming';
+  if (diff === 0) {
+    phase = 'live';
+  } else if (todayKey === '2026-12-03') {
+    phase = 'today';
+  } else if (todayKey === '2026-12-02') {
+    phase = 'tomorrow';
+  }
+
+  return { days, hours, minutes, seconds, isLiveNow: diff === 0, phase };
 }
 
-export default function AnnouncementBanner() {
-  const [activeImage, setActiveImage] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(getTimeRemaining);
-
-  const images = [
-    { src: gtaBanner, alt: 'GTA 6 Vice City Artwork', label: 'Leonida Vibes' },
-    { src: gtaCollage, alt: 'GTA VI Official Poster', label: 'GTA VI Poster' },
-  ];
+export default function AnnouncementBanner({ onActionClick }) {
+  const [launchState, setLaunchState] = useState(getLaunchState);
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setTimeLeft(getTimeRemaining());
+      setLaunchState(getLaunchState());
     }, 1000);
     return () => clearInterval(interval);
   }, []);
 
-  // החלפת תמונה אוטומטית עדינה כל 6 שניות
-  useEffect(() => {
-    const imgTimer = setInterval(() => {
-      setActiveImage((prev) => (prev === 0 ? 1 : 0));
-    }, 6500);
-    return () => clearInterval(imgTimer);
-  }, []);
+  const badgeLabel =
+    launchState.phase === 'live'
+      ? 'פתוח עכשיו!'
+      : launchState.phase === 'today'
+      ? 'היום · 20:00'
+      : launchState.phase === 'tomorrow'
+      ? 'מחר · 20:00'
+      : '03.12 · 20:00';
+
+  const heroTitle =
+    launchState.phase === 'live'
+      ? 'השרת פתוח עכשיו!'
+      : launchState.phase === 'today'
+      ? 'זה קורה היום!'
+      : 'זה קורה מחר!';
+
+  const timingPhrase =
+    launchState.phase === 'today'
+      ? 'היום בשעה 20:00'
+      : launchState.phase === 'tomorrow'
+      ? 'מחר בשעה 20:00'
+      : 'ב־3 בדצמבר בשעה 20:00';
 
   return (
     <section
-      aria-label="מודעות ועדכונים"
+      aria-label="הכרזה על פתיחת השרת הישראלי PartizaN-IL"
       className="w-full mb-6 relative group"
     >
-      {/* הילה חיצונית בסגנון GTA VI Vice City */}
+      {/* הילה חיצונית כחול-תכלת בסגנון PartizaN-IL */}
       <div
-        className="absolute -inset-1 rounded-3xl bg-gradient-to-r from-amber-500/40 via-pink-500/50 to-purple-600/45 blur-xl opacity-75 group-hover:opacity-100 transition duration-700 pointer-events-none"
+        className="absolute -inset-1 rounded-3xl bg-gradient-to-r from-blue-600/45 via-sky-400/50 to-cyan-500/45 blur-xl opacity-75 group-hover:opacity-100 transition duration-700 pointer-events-none"
         aria-hidden="true"
       />
 
       {/* כרטיס ראשי */}
-      <div className="relative rounded-2xl overflow-hidden gta-announcement-card border border-pink-400/50 shadow-[0_15px_45px_rgba(0,0,0,0.8)]">
-        {/* פס ניאון עליון בסגנון GTA VI */}
-        <div className="h-1 w-full bg-gradient-to-r from-amber-400 via-pink-500 to-purple-500" />
+      <div className="relative rounded-2xl overflow-hidden il-announcement-card border border-sky-400/50 shadow-[0_15px_45px_rgba(0,0,0,0.8)]">
+        {/* פס ניאון עליון כחול-לבן */}
+        <div className="h-1 w-full bg-gradient-to-r from-blue-500 via-sky-200 to-blue-500" />
 
-        {/* באנר ויזואלי עם תמונות GTA 6 המצורפות */}
-        <div className="relative h-44 sm:h-52 w-full overflow-hidden bg-[#120724]">
-          {images.map((img, index) => (
-            <img
-              key={img.alt}
-              src={img.src}
-              alt={img.alt}
-              className={`absolute inset-0 w-full h-full object-cover object-center transition-all duration-1000 ease-out ${
-                activeImage === index
-                  ? 'opacity-100 scale-100'
-                  : 'opacity-0 scale-105 pointer-events-none'
-              }`}
-            />
-          ))}
+        {/* באנר ויזואלי עם תמונת השרת הישראלי */}
+        <div className="relative w-full overflow-hidden bg-[#071024] px-4 pt-3.5 pb-4 sm:px-5 sm:pt-4 sm:pb-5">
+          {/* שכבת רקע אווירתית מתמונת השרת הישראלי */}
+          <img
+            src={partizanIlLogo}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover object-center scale-125 blur-lg opacity-50 pointer-events-none select-none"
+          />
 
-          {/* שכבות גרדיאנט להתאמה לעיצוב GTA VI של האתר */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#120724] via-[#120724]/45 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-r from-fuchsia-950/35 via-transparent to-amber-950/30 mix-blend-overlay" />
+          {/* שכבות גרדיאנט להדגשה וקריאות */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#081229] via-[#081229]/65 to-[#050b1a]/60 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-l from-blue-950/60 via-transparent to-sky-900/35 pointer-events-none" />
 
-          {/* תג תאריך מרחף על התמונה */}
-          <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5 px-3 py-1 rounded-xl bg-black/70 backdrop-blur-md border border-pink-400/50 shadow-[0_0_15px_rgba(236,72,153,0.4)]">
-            <Calendar className="w-3.5 h-3.5 text-amber-300" />
-            <span className="text-xs font-extrabold text-white tracking-wide">
-              19 בנובמבר
-            </span>
-          </div>
-
-          {/* כפתור החלפת תמונה בין 2 תמונות ה-GTA 6 */}
-          <button
-            type="button"
-            onClick={() => setActiveImage((prev) => (prev === 0 ? 1 : 0))}
-            className="absolute top-3 left-3 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-black/65 hover:bg-black/85 backdrop-blur-md border border-pink-400/40 hover:border-amber-400 text-[11px] font-semibold text-pink-200 hover:text-white transition-all active:scale-95"
-            title="החלף תמונת רקע GTA 6"
-          >
-            <ImageIcon className="w-3 h-3 text-amber-300" />
-            <span>{activeImage === 0 ? '1/2' : '2/2'}</span>
-          </button>
-
-          {/* כותרת מרכזית על גבי החלק התחתון של התמונה */}
-          <div className="absolute bottom-2.5 right-4 left-4 z-10 flex items-end justify-between">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-gradient-to-r from-orange-500/85 to-pink-600/85 text-white text-[11px] font-black tracking-wider uppercase mb-1 shadow-sm">
-                <Flame className="w-3 h-3 fill-current animate-bounce" />
-                <span>SPECIAL LIVE MARATHON</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] flex items-center gap-2">
-                <span>זה מתקרב!</span>
-                <span className="inline-block animate-pulse">🔥</span>
-              </h2>
+          {/* שורת תגים עליונה */}
+          <div className="relative z-10 flex items-center justify-between gap-2 mb-3.5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-black/65 backdrop-blur-md border border-sky-400/50 shadow-[0_0_15px_rgba(56,189,248,0.35)]">
+              <Clock className="w-3.5 h-3.5 text-sky-300" />
+              <span className="text-xs font-extrabold text-white tracking-wide">
+                {badgeLabel}
+              </span>
             </div>
 
-            {/* לוגו VI מוגדש בסגנון Vice City - מיושר במדויק במרכז באמצעות SVG */}
-            <div className="w-12 h-12 rounded-xl bg-black/75 backdrop-blur-md border border-pink-500/40 shadow-[0_0_20px_rgba(236,72,153,0.4)] flex items-center justify-center select-none flex-shrink-0">
-              <svg
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-sky-500/20 backdrop-blur-md border border-sky-300/40 text-[11px] font-extrabold text-sky-200 tracking-wider uppercase font-gaming">
+              <span>FIVEM ISRAEL</span>
+            </div>
+          </div>
+
+          {/* כותרת מרכזית + תמונת השרת הישראלי בחדות מלאה */}
+          <div className="relative z-10 flex items-center justify-between gap-3.5 sm:gap-4">
+            <div className="min-w-0 text-right">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-gradient-to-r from-blue-600/90 to-sky-500/90 text-white text-[11px] font-black tracking-wider uppercase mb-1.5 shadow-[0_0_12px_rgba(56,189,248,0.45)]">
+                <Flame className="w-3 h-3 fill-current animate-bounce" />
+                <span>GRAND OPENING</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-black text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] flex items-center gap-2 leading-tight">
+                <span>{heroTitle}</span>
+                <span className="inline-block animate-pulse">🔥</span>
+              </h2>
+              <p
                 dir="ltr"
-                direction="ltr"
-                className="w-full h-full drop-shadow-[0_0_8px_rgba(236,72,153,0.55)]"
-                viewBox="0 0 48 48"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
+                className="mt-1 text-xs sm:text-sm font-display font-bold tracking-wider text-sky-300 drop-shadow-[0_0_8px_rgba(56,189,248,0.65)] text-right"
               >
-                <defs>
-                  <linearGradient id="gtaViGrad" x1="24" y1="9" x2="24" y2="27" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#fcd34d" />
-                    <stop offset="50%" stopColor="#ec4899" />
-                    <stop offset="100%" stopColor="#9333ea" />
-                  </linearGradient>
-                </defs>
-                {/* V + I עם תיקון אופטי של 2 פיקסלים שמאלה כדי להתיישר מול ה-GTA */}
-                <g transform="translate(-2, 0)">
-                  <path
-                    d="M11.5 10H16L20.25 21.5L24.5 10H29L22.1 27H18.4L11.5 10Z"
-                    fill="url(#gtaViGrad)"
-                  />
-                  <rect x="32" y="10" width="4.5" height="17" rx="0.5" fill="url(#gtaViGrad)" />
-                </g>
-                {/* GTA ממורכז בדיוק על x=24 ללא רווח אותיות שמושך שמאלה */}
-                <text
-                  x="24"
-                  y="38"
-                  direction="ltr"
-                  textAnchor="middle"
-                  fill="#f9a8d4"
-                  className="font-display"
-                  fontSize="9.5"
-                  fontWeight="900"
-                >
-                  GTA
-                </text>
-              </svg>
+                PARTIZAN-IL PUBLIC
+              </p>
+            </div>
+
+            {/* תמונת השרת הישראלי במסגרת זוהרת */}
+            <div className="relative flex-shrink-0">
+              <div
+                className="absolute -inset-1.5 rounded-2xl bg-gradient-to-tr from-blue-600 via-sky-400 to-white/80 blur-md opacity-60 group-hover:opacity-90 transition duration-500"
+                aria-hidden="true"
+              />
+              <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-sky-300/75 bg-black shadow-[0_0_24px_rgba(56,189,248,0.5)]">
+                <img
+                  src={partizanIlLogo}
+                  alt="לוגו השרת הישראלי PartizaN-IL"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  loading="eager"
+                />
+              </div>
             </div>
           </div>
         </div>
 
-        {/* גוף ההודעה והטקסט */}
-        <div className="p-4 sm:p-5 space-y-4 bg-gradient-to-b from-[#120724] via-[#17092e] to-[#0d051c] relative">
-          {/* רשת סייבר עדינה ברקע */}
+        {/* גוף ההודעה, ספירה לאחור וכפתור הצטרפות */}
+        <div className="p-4 sm:p-5 space-y-4 bg-gradient-to-b from-[#081229] via-[#0a1633] to-[#060c1f] relative">
+          {/* רשת עדינה ברקע */}
           <div
-            className="absolute inset-0 bg-[radial-gradient(#ec4899_1px,transparent_1px)] [background-size:16px_16px] opacity-10 pointer-events-none"
+            className="absolute inset-0 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:16px_16px] opacity-10 pointer-events-none"
             aria-hidden="true"
           />
 
-          {/* טקסט ההכרזה המבוקש */}
+          {/* טקסט ההכרזה */}
           <div className="relative z-10 text-right">
-            <p className="text-base sm:text-lg font-extrabold text-slate-100 leading-9 sm:leading-9">
-              ב־
-              <span className="whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-pink-400 to-fuchsia-400 underline decoration-pink-500/50 decoration-2 underline-offset-4">
-                19 בנובמבר
-              </span>{' '}
-              עולים ללייבים של{' '}
-              <span
-                dir="ltr"
-                className="inline-block whitespace-nowrap px-2 py-0.5 mx-0.5 leading-snug rounded-md bg-gradient-to-r from-fuchsia-600/30 to-orange-500/30 border border-pink-400/40 text-pink-200 font-display font-bold tracking-wide align-middle"
-              >
-                GTA 6
-              </span>{' '}
-              בטיקטוק וב־
-              <span className="whitespace-nowrap text-[#53FC18] font-display font-bold drop-shadow-[0_0_6px_rgba(83,252,24,0.4)]">
-                Kick
-              </span>
-              !
-            </p>
+            {launchState.isLiveNow ? (
+              <p className="text-base sm:text-lg font-extrabold text-slate-100 leading-9">
+                השרת הישראלי של{' '}
+                <span
+                  dir="ltr"
+                  className="inline-block whitespace-nowrap px-2 py-0.5 mx-0.5 leading-snug rounded-md bg-gradient-to-r from-blue-600/35 to-sky-500/35 border border-sky-400/50 text-sky-200 font-display font-bold tracking-wide align-middle"
+                >
+                  PartizaN-IL
+                </span>{' '}
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-white to-cyan-300">
+                  פתוח עכשיו!
+                </span>{' '}
+                בואו לשחק!
+              </p>
+            ) : (
+              <p className="text-base sm:text-lg font-extrabold text-slate-100 leading-9">
+                <span className="whitespace-nowrap text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-white to-blue-300 underline decoration-sky-400/60 decoration-2 underline-offset-4">
+                  {timingPhrase}
+                </span>{' '}
+                נפתח השרת הישראלי של{' '}
+                <span
+                  dir="ltr"
+                  className="inline-block whitespace-nowrap px-2 py-0.5 mx-0.5 leading-snug rounded-md bg-gradient-to-r from-blue-600/35 to-sky-500/35 border border-sky-400/50 text-sky-200 font-display font-bold tracking-wide align-middle"
+                >
+                  PartizaN-IL
+                </span>
+                !
+              </p>
+            )}
           </div>
 
-          {/* טיימר ספירה לאחור ל-19 בנובמבר */}
-          {!timeLeft.isLiveNow && (
-            <div className="relative z-10 grid grid-cols-4 gap-2 pt-1" dir="ltr">
-              <div className="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-[#0a0416]/90 border border-amber-500/35 shadow-inner">
-                <span className="font-display text-lg sm:text-xl font-black text-amber-300">
-                  {String(timeLeft.days).padStart(2, '0')}
+          {/* טיימר ספירה לאחור לפתיחת השרת ב-20:00 */}
+          {!launchState.isLiveNow && (
+            <div
+              className={`relative z-10 grid ${
+                launchState.days > 0 ? 'grid-cols-4' : 'grid-cols-3'
+              } gap-2 pt-1`}
+              dir="ltr"
+            >
+              {launchState.days > 0 && (
+                <div className="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-[#050b1c]/90 border border-blue-400/35 shadow-inner">
+                  <span className="font-display text-lg sm:text-xl font-black text-blue-300">
+                    {String(launchState.days).padStart(2, '0')}
+                  </span>
+                  <span className="text-[10px] font-bold text-sky-200/75">ימים</span>
+                </div>
+              )}
+              <div className="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-[#050b1c]/90 border border-sky-400/40 shadow-inner">
+                <span className="font-display text-lg sm:text-xl font-black text-sky-300">
+                  {String(launchState.hours).padStart(2, '0')}
                 </span>
-                <span className="text-[10px] font-bold text-pink-200/70">ימים</span>
+                <span className="text-[10px] font-bold text-sky-200/75">שעות</span>
               </div>
-              <div className="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-[#0a0416]/90 border border-pink-500/35 shadow-inner">
-                <span className="font-display text-lg sm:text-xl font-black text-pink-300">
-                  {String(timeLeft.hours).padStart(2, '0')}
+              <div className="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-[#050b1c]/90 border border-cyan-400/40 shadow-inner">
+                <span className="font-display text-lg sm:text-xl font-black text-cyan-300">
+                  {String(launchState.minutes).padStart(2, '0')}
                 </span>
-                <span className="text-[10px] font-bold text-pink-200/70">שעות</span>
+                <span className="text-[10px] font-bold text-sky-200/75">דקות</span>
               </div>
-              <div className="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-[#0a0416]/90 border border-fuchsia-500/35 shadow-inner">
-                <span className="font-display text-lg sm:text-xl font-black text-fuchsia-300">
-                  {String(timeLeft.minutes).padStart(2, '0')}
+              <div className="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-[#050b1c]/90 border border-blue-400/40 shadow-inner">
+                <span className="font-display text-lg sm:text-xl font-black text-white">
+                  {String(launchState.seconds).padStart(2, '0')}
                 </span>
-                <span className="text-[10px] font-bold text-pink-200/70">דקות</span>
-              </div>
-              <div className="flex flex-col items-center justify-center py-2 px-1 rounded-xl bg-[#0a0416]/90 border border-purple-500/35 shadow-inner">
-                <span className="font-display text-lg sm:text-xl font-black text-purple-300">
-                  {String(timeLeft.seconds).padStart(2, '0')}
-                </span>
-                <span className="text-[10px] font-bold text-pink-200/70">שניות</span>
+                <span className="text-[10px] font-bold text-sky-200/75">שניות</span>
               </div>
             </div>
           )}
+
+          {/* כפתור הצטרפות מהיר לדיסקורד של השרת הישראלי */}
+          <a
+            href={LINKS.partizanIl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onActionClick}
+            className="relative z-10 w-full flex items-center justify-between px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600/85 via-sky-500/85 to-blue-600/85 hover:from-blue-500 hover:via-sky-400 hover:to-blue-500 border border-sky-200/40 text-white font-extrabold text-sm shadow-[0_0_20px_rgba(56,189,248,0.35)] hover:shadow-[0_0_28px_rgba(56,189,248,0.6)] transition-all active:scale-[0.99]"
+          >
+            <span className="flex items-center gap-2">
+              <svg className="w-4 h-4 fill-current flex-shrink-0" viewBox="0 0 24 24">
+                <path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.929 1.793 8.18 1.793 12.061 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.893.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z" />
+              </svg>
+              <span>הצטרפו לדיסקורד של PartizaN-IL</span>
+            </span>
+            <ArrowLeft className="w-4 h-4 flex-shrink-0" />
+          </a>
         </div>
       </div>
     </section>
